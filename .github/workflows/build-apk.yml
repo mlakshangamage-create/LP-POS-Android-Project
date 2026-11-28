@@ -1,3 +1,4 @@
+
 name: Build LP POS APK
 
 on:
@@ -11,18 +12,36 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Inspect Gradle Files
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 35
         run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
-          mkdir project
+          sdkmanager "platforms;android-35"
+          sdkmanager "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android Project
+        run: |
           unzip -q LP-POS-Android-Project.zip -d project
-          cd project/LP-POS-Android
-          echo "ALL PROJECT FILES"
-          find . -type f | sort
-          echo "ROOT BUILD GRADLE"
-          cat build.gradle
-          echo "APP BUILD GRADLE"
-          cat app/build.gradle
-          echo "SETTINGS GRADLE"
-          cat settings.gradle
+
+      - name: Build Debug APK
+        run: |
+          gradle -p project/LP-POS-Android assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LP-POS-debug-apk
+          path: project/LP-POS-Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
